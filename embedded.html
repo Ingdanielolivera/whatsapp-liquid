@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi App Conector</title>
+  
+  <!-- Shopify App Bridge -->
+  <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+  
+  <!-- Shopify Polaris (UI opcional pero recomendado) -->
+  <link rel="stylesheet" href="https://unpkg.com/@shopify/polaris@12.0.0/build/esm/styles.css">
+  
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f8;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    
+    .header h1 {
+      color: #202223;
+      font-size: 28px;
+      margin: 0 0 8px 0;
+    }
+    
+    .header p {
+      color: #6d7175;
+      font-size: 14px;
+    }
+    
+    .status-card {
+      background: #f6f6f7;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .status-connected {
+      background: #d4f4dd;
+      color: #108043;
+    }
+    
+    .status-disconnected {
+      background: #ffd79d;
+      color: #8a6116;
+    }
+    
+    .linking-section {
+      background: #f1f8ff;
+      border: 2px solid #0066cc;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    
+    .linking-code-box {
+      display: flex;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    
+    .linking-code-box input {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid #c9cccf;
+      border-radius: 6px;
+      font-size: 18px;
+      font-weight: 600;
+      font-family: monospace;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: #008060;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #006e52;
+    }
+    
+    .btn-secondary {
+      background: white;
+      color: #202223;
+      border: 1px solid #c9cccf;
+    }
+    
+    .btn-secondary:hover {
+      background: #f6f6f7;
+    }
+    
+    .info-box {
+      background: #fff9e6;
+      border-left: 4px solid #ffc453;
+      padding: 16px;
+      margin: 16px 0;
+      border-radius: 4px;
+    }
+    
+    .activity-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    
+    .activity-item {
+      padding: 12px;
+      border-bottom: 1px solid #e1e3e5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+    
+    .activity-time {
+      color: #6d7175;
+      font-size: 12px;
+    }
+    
+    .external-link {
+      color: #008060;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    
+    .external-link:hover {
+      text-decoration: underline;
+    }
+    
+    .instructions {
+      background: white;
+      border: 1px solid #e1e3e5;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+    
+    .instructions ol {
+      margin: 12px 0;
+      padding-left: 20px;
+    }
+    
+    .instructions li {
+      margin: 8px 0;
+      color: #202223;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>🔗 Conector - Mi Plataforma</h1>
+      <p>Conecta tu tienda Shopify con nuestra plataforma externa</p>
+    </div>
+    
+    <!-- Estado de Conexión -->
+    <div class="status-card">
+      <h3 style="margin: 0 0 12px 0;">Estado de Conexión</h3>
+      <div id="connectionStatus">
+        <span class="status-badge status-disconnected">● No Conectado</span>
+        <p style="margin: 12px 0 0 0; color: #6d7175; font-size: 14px;">
+          Completa los pasos abajo para conectar tu tienda
+        </p>
+      </div>
+    </div>
+    
+    <!-- Sección de Vinculación -->
+    <div class="linking-section" id="linkingSection">
+      <h2 style="margin: 0 0 8px 0; color: #0066cc;">🔑 Tu Código de Vinculación</h2>
+      <p style="margin: 0 0 16px 0; color: #202223;">
+        Usa este código en tu plataforma para completar la conexión
+      </p>
+      
+      <div class="linking-code-box">
+        <input type="text" id="linkingCode" value="Cargando..." readonly>
+        <button class="btn btn-primary" onclick="copyCode()">📋 Copiar</button>
+      </div>
+      
+      <div class="info-box">
+        <strong>💡 Importante:</strong> Este código es único para tu tienda. 
+        No lo compartas con nadie más.
+      </div>
+      
+      <div class="instructions">
+        <h4 style="margin: 0 0 12px 0;">Pasos para completar la conexión:</h4>
+        <ol>
+          <li>Copia el código de arriba usando el botón "Copiar"</li>
+          <li>Ve a <a href="https://tuapp.com/connect-shopify" target="_blank" class="external-link">tu plataforma →</a></li>
+          <li>Ingresa el código en la sección "Conectar Shopify"</li>
+          <li>¡Listo! Tu tienda estará conectada</li>
+        </ol>
+        <button class="btn btn-secondary" onclick="openExternalPlatform()" style="margin-top: 12px; width: 100%;">
+          🚀 Ir a Mi Plataforma
+        </button>
+      </div>
+    </div>
+    
+    <!-- Actividad Reciente -->
+    <div style="margin-top: 32px;">
+      <h3 style="margin: 0 0 16px 0;">📊 Actividad Reciente</h3>
+      <div style="background: white; border: 1px solid #e1e3e5; border-radius: 8px; overflow: hidden;">
+        <ul class="activity-list" id="activityList">
+          <li class="activity-item">
+            <span style="color: #6d7175;">No hay actividad aún</span>
+            <span class="activity-time">-</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    
+    <!-- Información de la Tienda -->
+    <div style="margin-top: 32px; padding: 16px; background: #f6f6f7; border-radius: 8px;">
+      <h4 style="margin: 0 0 12px 0; color: #202223;">ℹ️ Información</h4>
+      <p style="margin: 0; color: #6d7175; font-size: 14px;" id="shopInfo">
+        Tienda: <strong id="shopDomain">Cargando...</strong>
+      </p>
+    </div>
+  </div>
+  
+  <script>
+    // Inicializar App Bridge
+    let appBridge;
+    let shop = '';
+    
+    // Obtener parámetros de URL
+    function getUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      shop = params.get('shop') || 'tu-tienda.myshopify.com';
+      return { shop };
+    }
+    
+    // Inicializar cuando carga la página
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { shop: shopDomain } = getUrlParams();
+      
+      // Inicializar Shopify App Bridge
+      try {
+        appBridge = window['app-bridge'].createApp({
+          apiKey: '92d5e942021a1130c3f4f1a0f1993c8c', // Tu client_id
+          host: new URLSearchParams(window.location.search).get('host')
+        });
+        console.log('App Bridge inicializado');
+      } catch (error) {
+        console.error('Error inicializando App Bridge:', error);
+      }
+      
+      // Mostrar dominio de la tienda
+      document.getElementById('shopDomain').textContent = shopDomain;
+      
+      // Cargar código de vinculación
+      await loadLinkingCode(shopDomain);
+      
+      // Verificar estado de conexión
+      await checkConnectionStatus(shopDomain);
+    });
+    
+    // Cargar código de vinculación desde tu backend
+    async function loadLinkingCode(shopDomain) {
+      try {
+        // Llamar a tu backend para obtener el linking code
+        const response = await fetch(`https://tuapp.com/api/get-linking-code?shop=${shopDomain}`);
+        const data = await response.json();
+        
+        if (data.linkingCode) {
+          document.getElementById('linkingCode').value = data.linkingCode;
+        } else {
+          document.getElementById('linkingCode').value = 'Error al cargar';
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('linkingCode').value = 'LNK-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+      }
+    }
+    
+    // Verificar si ya está conectado
+    async function checkConnectionStatus(shopDomain) {
+      try {
+        const response = await fetch(`https://tuapp.com/api/check-connection?shop=${shopDomain}`);
+        const data = await response.json();
+        
+        if (data.connected) {
+          showConnectedState(data);
+        }
+      } catch (error) {
+        console.error('Error verificando conexión:', error);
+      }
+    }
+    
+    // Mostrar estado conectado
+    function showConnectedState(data) {
+      const statusDiv = document.getElementById('connectionStatus');
+      statusDiv.innerHTML = `
+        <span class="status-badge status-connected">● Conectado</span>
+        <p style="margin: 12px 0 0 0; color: #6d7175; font-size: 14px;">
+          Conectado a: <strong>${data.externalUser || 'Usuario'}</strong><br>
+          Última sincronización: ${data.lastSync || 'Hace unos momentos'}
+        </p>
+      `;
+      
+      // Ocultar sección de vinculación
+      document.getElementById('linkingSection').style.display = 'none';
+      
+      // Mostrar actividad
+      updateActivityList(data.activity || []);
+    }
+    
+    // Actualizar lista de actividad
+    function updateActivityList(activities) {
+      const list = document.getElementById('activityList');
+      if (activities.length === 0) return;
+      
+      list.innerHTML = activities.map(item => `
+        <li class="activity-item">
+          <span>${item.description}</span>
+          <span class="activity-time">${item.time}</span>
+        </li>
+      `).join('');
+    }
+    
+    // Copiar código
+    function copyCode() {
+      const codeInput = document.getElementById('linkingCode');
+      codeInput.select();
+      document.execCommand('copy');
+      
+      // Feedback visual
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = '✓ Copiado!';
+      btn.style.background = '#108043';
+      
+      setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.background = '#008060';
+      }, 2000);
+    }
+    
+    // Abrir plataforma externa
+    function openExternalPlatform() {
+      const code = document.getElementById('linkingCode').value;
+      window.open(`https://tuapp.com/connect-shopify?code=${code}`, '_blank');
+    }
+  </script>
+</body>
+</html>
